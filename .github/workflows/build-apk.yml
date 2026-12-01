@@ -50,15 +50,18 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Instalar plataforma 34
+      - name: Android SDK (el que ya trae GitHub)
         run: |
           set +o pipefail
-          yes | sdkmanager --licenses > /dev/null
-          yes | sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null
-          sdkmanager --list_installed | head -n 20
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKM="$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n1)"
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --list_installed | head -n 25
+          if [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
+            yes | "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          fi
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
 
       - name: Incluir Leaflet dentro de la app
         working-directory: ${{ steps.unzip.outputs.dir }}
