@@ -54,7 +54,11 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Instalar plataforma 34
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          yes | sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null
+          sdkmanager --list_installed | head -n 20
 
       - name: Incluir Leaflet dentro de la app
         working-directory: ${{ steps.unzip.outputs.dir }}
@@ -93,4 +97,3 @@ jobs:
           gh release create "$TAG" "out/${{ steps.unzip.outputs.name }}.apk" \
             --title "${{ steps.unzip.outputs.name }} (compilación ${{ github.run_number }})" \
             --notes "APK compilado desde ${{ steps.unzip.outputs.name }}.zip"
-
