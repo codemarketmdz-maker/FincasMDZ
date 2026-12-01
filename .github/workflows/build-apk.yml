@@ -1,13 +1,10 @@
 name: Build APK desde ZIP
 
-# Subí el .zip (ej. FincaMDZ-1.0.zip) a la raíz del repositorio desde el celular.
-# Este workflow lo descomprime, compila el APK firmado y lo publica en "Releases" para bajarlo directo.
-# También se puede correr a mano: pestaña Actions > "Build APK desde ZIP" > Run workflow.
-
 on:
   push:
     paths:
       - '*.zip'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
     inputs:
       zip:
@@ -35,7 +32,6 @@ jobs:
           echo "Usando: $ZIP"
           rm -rf work && mkdir work
           unzip -q "$ZIP" -d work
-          # la carpeta del proyecto es la que tiene settings.gradle.kts (puede venir dentro de otra carpeta)
           SETTINGS="$(find work -name settings.gradle.kts -not -path '*/node_modules/*' | head -n1)"
           if [ -z "$SETTINGS" ]; then echo "El ZIP no tiene settings.gradle.kts: no es un proyecto Android."; exit 1; fi
           DIR="$(dirname "$SETTINGS")"
@@ -60,7 +56,7 @@ jobs:
       - name: Instalar plataforma 34
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
-      - name: Incluir Leaflet dentro de la app (mapa sin depender de internet)
+      - name: Incluir Leaflet dentro de la app
         working-directory: ${{ steps.unzip.outputs.dir }}
         run: |
           npm pack leaflet@1.9.4 --silent
@@ -89,7 +85,7 @@ jobs:
           path: out/*.apk
           if-no-files-found: error
 
-      - name: Publicar en Releases (para bajarlo directo desde el celular)
+      - name: Publicar en Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -97,4 +93,4 @@ jobs:
           gh release create "$TAG" "out/${{ steps.unzip.outputs.name }}.apk" \
             --title "${{ steps.unzip.outputs.name }} (compilación ${{ github.run_number }})" \
             --notes "APK compilado desde ${{ steps.unzip.outputs.name }}.zip"
-            
+
