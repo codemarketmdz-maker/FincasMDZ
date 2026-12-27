@@ -72,6 +72,24 @@ jobs:
           cp -r package/dist/leaflet.js package/dist/leaflet.css package/dist/images app/src/main/assets/www/leaflet/
           rm -rf package leaflet-1.9.4.tgz
 
+      - name: Preparar la llave desde los Secrets
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KS_ALIAS" ] || [ -z "$KS_KEYPASS" ]; then
+            echo "::error::Faltan los 4 Secrets de firma"; exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/finca.keystore"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/finca.keystore"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KS_PASS"
+            echo "ANDROID_KEY_ALIAS=$KS_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KS_KEYPASS"
+          } >> "$GITHUB_ENV"
+
       - name: Compilar APK firmado
         working-directory: ${{ steps.unzip.outputs.dir }}
         run: gradle --no-daemon assembleRelease
@@ -80,8 +98,8 @@ jobs:
         id: apk
         run: |
           mkdir -p out
-          APK="$(find "${{ steps.unzip.outputs.dir }}/app/build/outputs/apk/release" -name '*.apk' | head -n1)"
-          if [ -z "$APK" ]; then echo "No se generó ningún APK."; exit 1; fi
+          APK="$(find "${{ steps.unzip.outputs.dir }}/app/build/outputs/apk/release" -name '*.apk' ! -name '*unsigned*' | head -n1)"
+          if [ -z "$APK" ]; then echo "No se generó ningún APK firmado."; exit 1; fi
           cp "$APK" "out/${{ steps.unzip.outputs.name }}.apk"
           ls -la out
 
